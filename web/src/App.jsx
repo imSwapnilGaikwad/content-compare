@@ -43,6 +43,10 @@ function typeLabel(row) {
   return base;
 }
 
+function isMetaOrThirdPartyType(type) {
+  return typeof type === 'string' && (type.startsWith('meta-') || type.startsWith('thirdparty-'));
+}
+
 export default function App() {
   const [mode, setMode] = useState('single'); // 'single' | 'batch'
 
@@ -703,6 +707,7 @@ const CAND_HIGHLIGHT = new Set(['unchanged', 'modified', 'added', 'moved']);
 
 function VisualCompare({ result }) {
   const [hovered, setHovered] = useState(null); // shared key to sync both sides
+  const metaRows = result.rows.filter(row => isMetaOrThirdPartyType(row.type));
 
   const refBoxes = [];
   const candBoxes = [];
@@ -727,6 +732,26 @@ function VisualCompare({ result }) {
 
   return (
     <div className="panel visual">
+      {metaRows.length > 0 && (
+        <div className="visual__meta">
+          <div className="visual__meta-title">Metadata and 3rd-party checks</div>
+          <p className="visual__meta-note">
+            These items do not have page coordinates, so they are shown as a list here instead of screenshot overlays.
+          </p>
+          <div className="visual__meta-list">
+            {metaRows.slice(0, 12).map((row, i) => (
+              <div className="visual__meta-item" key={`${row.type}-${i}`}>
+                <span className={`badge badge--${row.status}`}>{STATUS_LABEL[row.status]}</span>
+                <span className="visual__meta-type">{typeLabel(row)}</span>
+                <span className="visual__meta-text">{row.candidate?.text || row.reference?.text || '—'}</span>
+              </div>
+            ))}
+            {metaRows.length > 12 && (
+              <div className="visual__meta-more">+{metaRows.length - 12} more items. Use Text view to see all.</div>
+            )}
+          </div>
+        </div>
+      )}
       <div className="visual__grid">
         <VisualPane
           title="Reference (Live)"
