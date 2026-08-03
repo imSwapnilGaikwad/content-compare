@@ -10,6 +10,9 @@ import { compareBlocks } from './diff.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3001;
+const PUBLIC_URL = process.env.RAILWAY_PUBLIC_DOMAIN
+  ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
+  : (process.env.PUBLIC_URL || '');
 
 const app = express();
 app.use(cors());
@@ -89,7 +92,7 @@ async function runComparePair({ referenceUrl, candidateUrl, scope = 'all', inclu
       title: refResult.title,
       status: refResult.status,
       dimensions: refResult.dimensions,
-      screenshotUrl: `/api/screenshot/${compareId}/ref`
+      screenshotUrl: `${PUBLIC_URL}/api/screenshot/${compareId}/ref`
     },
     candidate: {
       url: candUrl.href,
@@ -97,7 +100,7 @@ async function runComparePair({ referenceUrl, candidateUrl, scope = 'all', inclu
       title: candResult.title,
       status: candResult.status,
       dimensions: candResult.dimensions,
-      screenshotUrl: `/api/screenshot/${compareId}/cand`
+      screenshotUrl: `${PUBLIC_URL}/api/screenshot/${compareId}/cand`
     },
     scope,
     includeMetadata,
