@@ -98,9 +98,13 @@ input:focus, select:focus { outline: 2px solid var(--brand-2); outline-offset: 1
 
 /* --- Summary --- */
 .summary { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
-.summary__parity { text-align: center; padding-right: 20px; border-right: 1px solid var(--border); }
+.summary__parities { display: flex; gap: 0; border-right: 1px solid var(--border); }
+.summary__parity { text-align: center; padding: 0 20px 0 0; margin-right: 20px; }
+.summary__parity--meta { padding-left: 20px; margin-right: 0; border-left: 1px solid var(--border); }
 .summary__parity-value { font-size: 36px; font-weight: 800; color: var(--brand); }
+.summary__parity-value--meta { color: #7c3aed; }
 .summary__parity-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.summary__parity-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
 .summary__stats { display: flex; gap: 12px; flex-wrap: wrap; }
 .summary__stat {

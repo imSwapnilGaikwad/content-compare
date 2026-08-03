@@ -811,6 +811,16 @@ function VisualPane({ title, url, src, dimensions, boxes, hovered, onHover }) {
   );
 }
 
+function calcParity(rows) {
+  if (!rows.length) return 100;
+  let score = 0;
+  for (const row of rows) {
+    if (row.status === 'unchanged' || row.status === 'moved') score += 1;
+    else if (row.status === 'modified') score += row.similarity ?? 0;
+  }
+  return Math.round((score / rows.length) * 1000) / 10;
+}
+
 function SummaryBar({ result }) {
   const s = result.summary;
   const stats = [
@@ -820,11 +830,26 @@ function SummaryBar({ result }) {
     { key: 'removed', label: 'Removed' },
     { key: 'moved', label: 'Moved' }
   ];
+  const contentRows = result.rows.filter(r => !isMetaOrThirdPartyType(r.type));
+  const metaRows = result.rows.filter(r => isMetaOrThirdPartyType(r.type));
+  const contentParity = calcParity(contentRows);
+  const metaParity = calcParity(metaRows);
+  const hasMeta = metaRows.length > 0;
   return (
     <div className="panel summary">
-      <div className="summary__parity">
-        <div className="summary__parity-value">{s.parity}%</div>
-        <div className="summary__parity-label">content parity</div>
+      <div className="summary__parities">
+        <div className="summary__parity">
+          <div className="summary__parity-value">{contentParity}%</div>
+          <div className="summary__parity-label">Content parity</div>
+          <div className="summary__parity-sub">{contentRows.length} blocks</div>
+        </div>
+        {hasMeta && (
+          <div className="summary__parity summary__parity--meta">
+            <div className="summary__parity-value summary__parity-value--meta">{metaParity}%</div>
+            <div className="summary__parity-label">Metadata &amp; 3rd-party</div>
+            <div className="summary__parity-sub">{metaRows.length} items</div>
+          </div>
+        )}
       </div>
       <div className="summary__stats">
         {stats.map(st => (
