@@ -163,15 +163,134 @@ export function extractContent(options) {
   const root = document.body;
   if (root) walk(root, false);
 
-  // Metadata (BRD FR-03 / §7.4) — tagged separately so it can be filtered.
+  // Metadata (BRD FR-03 / §7.4) plus third-party integration URLs.
   const meta = [];
+  const pushMeta = (type, text, path) => {
+    const norm = normalize(text);
+    if (!norm) return;
+    meta.push({
+      type,
+      level: null,
+      text: norm,
+      order: order++,
+      path: path || null,
+      rect: null,
+      hidden: false
+    });
+  };
+
   const title = document.querySelector('title');
   if (title && normalize(title.textContent)) {
-    meta.push({ type: 'meta-title', level: null, text: normalize(title.textContent), order: order++, path: 'title', rect: null });
+    pushMeta('meta-title', title.textContent, 'title');
   }
-  const desc = document.querySelector('meta[name="description"]');
+
+  const desc = document.querySelector('meta[name="description" i]');
   if (desc && normalize(desc.getAttribute('content'))) {
-    meta.push({ type: 'meta-description', level: null, text: normalize(desc.getAttribute('content')), order: order++, path: 'meta[name=description]', rect: null });
+    pushMeta('meta-description', desc.getAttribute('content'), 'meta[name=description]');
+  }
+
+  const canonical = document.querySelector('link[rel~="canonical" i]');
+  if (canonical && canonical.getAttribute('href')) {
+    pushMeta('meta-canonical', canonical.getAttribute('href'), 'link[rel~=canonical]');
+  }
+
+  // Generic meta tags (og:, twitter:, robots, viewport, etc.).
+  for (const el of document.querySelectorAll('meta')) {
+    const name = normalize(el.getAttribute('name'));
+    const prop = normalize(el.getAttribute('property'));
+    const httpEquiv = normalize(el.getAttribute('http-equiv'));
+    const itemProp = normalize(el.getAttribute('itemprop'));
+    const charset = normalize(el.getAttribute('charset'));
+
+    const key = name || prop || httpEquiv || itemProp || (charset ? 'charset' : '');
+    if (!key) continue;
+
+    // Already captured in dedicated meta types above.
+    if (key.toLowerCase() === 'description') continue;
+
+    const val = normalize(el.getAttribute('content')) || charset;
+    if (!val) continue;
+    pushMeta('meta-tag', `${key}=${val}`, `meta[${key}]`);
+  }
+
+  function normalizeUrl(raw) {
+    try {
+      return new URL(raw, location.href).href;
+    } catch {
+      return null;
+    }
+  }
+
+  function apex(hostname) {
+    const parts = (hostname || '').split('.').filter(Boolean);
+    if (parts.length < 2) return hostname || '';
+    return parts.slice(-2).join('.');
+  }
+
+  function isThirdParty(url) {
+    try {
+      const u = new URL(url);
+      const thisApex = apex(location.hostname);
+      const thatApex = apex(u.hostname);
+      return thisApex && thatApex ? thisApex !== thatApex : u.hostname !== location.hostname;
+    } catch {
+      return false;
+    }
+  }
+
+  function classifyThirdParty(url) {
+    const s = (url || '').toLowerCase();
+    if (
+      /google-analytics|gtag|analytics|segment|mixpanel|amplitude|matomo|hotjar|clarity|heap|rudderstack/.test(s)
+    ) {
+      return 'thirdparty-analytics';
+    }
+    if (
+      /googletagmanager|gtm\.js|adobedtm|launch|tealium|ensighten|tagmanager/.test(s)
+    ) {
+      return 'thirdparty-tagmanager';
+    }
+    if (
+      /intercom|drift|zendesk|livechat|freshchat|tawk|chatbot|hubspot.*chat|salesiq/.test(s)
+    ) {
+      return 'thirdparty-chatbot';
+    }
+    if (
+      /doubleclick|googlesyndication|adservice|adsystem|taboola|outbrain/.test(s)
+    ) {
+      return 'thirdparty-ads';
+    }
+    return 'thirdparty-other';
+  }
+
+  // Third-party resources (scripts/iframes/links/pixels) used by the page.
+  const thirdPartySeen = new Set();
+  const resourceSelectors = [
+    ['script[src]', 'src'],
+    ['iframe[src]', 'src'],
+    ['img[src]', 'src'],
+    ['link[href]', 'href'],
+    ['source[src]', 'src'],
+    ['video[src]', 'src'],
+    ['audio[src]', 'src'],
+    ['embed[src]', 'src'],
+    ['object[data]', 'data']
+  ];
+
+  for (const [selector, attr] of resourceSelectors) {
+    for (const el of document.querySelectorAll(selector)) {
+      const raw = el.getAttribute(attr);
+      const full = normalizeUrl(raw);
+      if (!full) continue;
+      if (!isThirdParty(full)) continue;
+      if (thirdPartySeen.has(full)) continue;
+      thirdPartySeen.add(full);
+
+      const rel = normalize(el.getAttribute && el.getAttribute('rel'));
+      const kind = classifyThirdParty(full);
+      const path = rel ? `${el.tagName.toLowerCase()}[rel=${rel}]` : el.tagName.toLowerCase();
+      pushMeta(kind, full, path);
+    }
   }
 
   const dimensions = {

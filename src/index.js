@@ -46,18 +46,22 @@ function storeScreenshots(refBuffer, candBuffer) {
 const SCOPE_TYPES = {
   headings: new Set(['heading']),
   body: new Set(['paragraph', 'listitem', 'quote', 'tablecell', 'text']),
-  links: new Set(['link', 'button', 'label']),
-  metadata: new Set(['meta-title', 'meta-description'])
+  links: new Set(['link', 'button', 'label'])
 };
-const METADATA_TYPES = SCOPE_TYPES.metadata;
+
+function isMetadataType(type) {
+  return typeof type === 'string' && (type.startsWith('meta-') || type.startsWith('thirdparty-'));
+}
 
 function filterBlocks(blocks, scope, includeMetadata) {
   let out = blocks;
-  if (scope && scope !== 'all' && SCOPE_TYPES[scope]) {
+  if (scope === 'metadata') {
+    out = out.filter(b => isMetadataType(b.type));
+  } else if (scope && scope !== 'all' && SCOPE_TYPES[scope]) {
     out = out.filter(b => SCOPE_TYPES[scope].has(b.type));
   } else {
     // "all" scope: metadata is opt-in (BRD FR-03 / §7.4 open question).
-    if (!includeMetadata) out = out.filter(b => !METADATA_TYPES.has(b.type));
+    if (!includeMetadata) out = out.filter(b => !isMetadataType(b.type));
   }
   return out;
 }

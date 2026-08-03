@@ -27,7 +27,14 @@ const TYPE_LABEL = {
   label: 'Label',
   text: 'Text',
   'meta-title': 'Meta title',
-  'meta-description': 'Meta description'
+  'meta-description': 'Meta description',
+  'meta-canonical': 'Canonical URL',
+  'meta-tag': 'Meta tag',
+  'thirdparty-analytics': '3rd-party analytics',
+  'thirdparty-tagmanager': '3rd-party tag manager / launch',
+  'thirdparty-chatbot': '3rd-party chatbot',
+  'thirdparty-ads': '3rd-party ads',
+  'thirdparty-other': '3rd-party URL'
 };
 
 function typeLabel(row) {
