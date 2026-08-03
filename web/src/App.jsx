@@ -331,7 +331,7 @@ function BatchPanel() {
 
   async function pollJob(jobId) {
     try {
-      const res = await fetch(`/api/batch/${jobId}`);
+      const res = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/batch/${jobId}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to fetch batch status.');
       setJob(data);
@@ -368,7 +368,7 @@ function BatchPanel() {
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/batch', {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/batch`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pairs: validPairs, scope, includeMetadata, includeHidden, threshold })
@@ -394,7 +394,7 @@ function BatchPanel() {
     setDrillChangesOnly(false);
     setDrillViewMode('visual');
     try {
-      const res = await fetch(`/api/batch/${job.id}/${index}`);
+      const res = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/batch/${job.id}/${index}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to load result.');
       setDrillResult(data.result);
