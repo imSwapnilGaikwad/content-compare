@@ -10,7 +10,8 @@
     "dev:web": "npm --prefix web run dev",
     "dev": "concurrently -n server,web -c blue,magenta \"npm run dev:server\" \"npm run dev:web\"",
     "build": "npm --prefix web install && npm --prefix web run build",
-    "setup": "npm install && npm --prefix web install && npx playwright install chromium"
+    "setup": "npm install && npm --prefix web install && npx playwright install chromium",
+    "postinstall": "npx playwright install chromium"
   },
   "dependencies": {
     "cors": "^2.8.5",

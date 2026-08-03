@@ -272,7 +272,8 @@ app.post('/api/compare', async (req, res) => {
       return res.status(502).json({ error: err.message, code: err.code });
     }
     console.error('Comparison failed:', err);
-    return res.status(500).json({ error: 'An unexpected error occurred while comparing the pages.' });
+    const detail = process.env.NODE_ENV !== 'production' ? err.message : 'An unexpected error occurred while comparing the pages.';
+    return res.status(500).json({ error: detail });
   }
 });
 
