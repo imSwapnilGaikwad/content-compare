@@ -1,0 +1,25 @@
+{
+  "name": "content-compare",
+  "version": "1.0.0",
+  "description": "Automated content-parity detection across Live and Dev/Stage environments",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev:server": "node --watch src/index.js",
+    "dev:web": "npm --prefix web run dev",
+    "dev": "concurrently -n server,web -c blue,magenta \"npm run dev:server\" \"npm run dev:web\"",
+    "build": "npm --prefix web install && npm --prefix web run build",
+    "setup": "npm install && npm --prefix web install && npx playwright install chromium"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "diff": "^5.2.0",
+    "express": "^4.19.2",
+    "ipaddr.js": "^2.2.0",
+    "playwright": "^1.45.0"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
