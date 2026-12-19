@@ -163,6 +163,45 @@ export function extractContent(options) {
   const root = document.body;
   if (root) walk(root, false);
 
+  // Dedicated links pass — the main block walker stops at the first recognised
+  // block tag (e.g. <p>, <li>) and never descends into it, so <a>/<button>/<label>
+  // children are never captured as type 'link'/'button'/'label'. We do a
+  // separate querySelectorAll pass to ensure every anchor, button and label with
+  // meaningful text is represented, deduped by normalised text+href key.
+  const linkSeen = new Set();
+  const LINK_SELECTORS = [
+    ['a[href]', 'link'],
+    ['button', 'button'],
+    ['label', 'label']
+  ];
+  for (const [selector, type] of LINK_SELECTORS) {
+    for (const el of document.querySelectorAll(selector)) {
+      const text = normalize(el.innerText || el.textContent);
+      if (!text) continue;
+      // Skip modals.
+      let ancestor = el;
+      let inModal = false;
+      while (ancestor) { if (isModalRoot(ancestor)) { inModal = true; break; } ancestor = ancestor.parentElement; }
+      if (inModal) continue;
+      const hidden = isHidden(el);
+      if (hidden && !includeHidden) continue;
+      const href = el.getAttribute && el.getAttribute('href');
+      const dedupeKey = `${type}::${text}::${href || ''}`;
+      if (linkSeen.has(dedupeKey)) continue;
+      linkSeen.add(dedupeKey);
+      blocks.push({
+        type,
+        level: null,
+        text,
+        order: order++,
+        path: cssPath(el),
+        rect: rectOf(el),
+        hidden: !!hidden,
+        href: href || null
+      });
+    }
+  }
+
   // Metadata (BRD FR-03 / §7.4) plus third-party integration URLs.
   const meta = [];
   const pushMeta = (type, text, path) => {
